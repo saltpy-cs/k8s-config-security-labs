@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: valuefrom-pod
+spec:
+  containers:
+  - name: app
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    env:
+    - name: MY_LOG_LEVEL          # the env var name inside the container
+      valueFrom:
+        configMapKeyRef:
+          name: app-config        # ConfigMap name
+          key: LOG_LEVEL          # key inside the ConfigMap
+    - name: MY_ENV
+      valueFrom:
+        configMapKeyRef:
+          name: app-config
+          key: APP_ENV
+  restartPolicy: Never

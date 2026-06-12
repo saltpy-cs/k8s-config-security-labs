@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bind-service-pod
+spec:
+  containers:
+  - name: app
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    securityContext:
+      capabilities:
+        drop: ["ALL"]
+        add: ["NET_BIND_SERVICE"]   # only this capability is granted
+  restartPolicy: Never

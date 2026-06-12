@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: envfrom-pod
+spec:
+  containers:
+  - name: app
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    envFrom:
+    - configMapRef:
+        name: app-config   # all keys from this ConfigMap become env vars
+  restartPolicy: Never

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: default-limits
+spec:
+  limits:
+  - type: Container
+    default:          # applied when a container has no limits set
+      cpu: "200m"
+      memory: "128Mi"
+    defaultRequest:   # applied when a container has no requests set
+      cpu: "100m"
+      memory: "64Mi"
+    max:              # container cannot exceed these values
+      cpu: "1"
+      memory: "512Mi"
+    min:              # container must request at least these values
+      cpu: "50m"
+      memory: "32Mi"

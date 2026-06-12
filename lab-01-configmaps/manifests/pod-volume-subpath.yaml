@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: subpath-pod
+spec:
+  containers:
+  - name: app
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    volumeMounts:
+    - name: props-vol
+      mountPath: /etc/app/app.properties
+      subPath: app.properties    # mount just this one key as a file at the given path
+  volumes:
+  - name: props-vol
+    configMap:
+      name: app-properties
+  restartPolicy: Never

@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-app
+  namespace: secure-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: secure-app
+  template:
+    metadata:
+      labels:
+        app: secure-app
+    spec:
+      # Identity and access control
+      serviceAccountName: app-sa
+      automountServiceAccountToken: true
+
+      # Pod-level security: non-root user/group
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      containers:
+      - name: app
+        image: nicolaka/netshoot:latest
+        command: ["sleep", "infinity"]
+
+        # Container-level security
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+
+        # Resource limits (required by LimitRange)
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "64Mi"
+          limits:
+            cpu: "200m"
+            memory: "128Mi"
+
+        # Config from ConfigMap as env vars
+        envFrom:
+        - configMapRef:
+            name: app-config
+
+        # Secret as a volume (safer than env vars — not captured in kubectl describe)
+        volumeMounts:
+        - name: secrets
+          mountPath: /etc/secrets
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp      # writable temp dir (readOnlyRootFilesystem requires explicit mounts)
+
+      volumes:
+      - name: secrets
+        secret:
+          secretName: db-secret
+          defaultMode: 0400   # read-only by owner only
+      - name: tmp
+        emptyDir: {}

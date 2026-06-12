@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: big-pod
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    resources:
+      limits:
+        cpu: "4"       # exceeds the LimitRange max of 1 CPU
+        memory: "1Gi"

@@ -1,0 +1,50 @@
+# Guaranteed: requests == limits for every container
+apiVersion: v1
+kind: Pod
+metadata:
+  name: guaranteed-pod
+  labels:
+    lab: "03"
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "64Mi"
+      limits:
+        cpu: "100m"
+        memory: "64Mi"
+---
+# Burstable: requests < limits (or only limits set)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: burstable-pod
+  labels:
+    lab: "03"
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "32Mi"
+      limits:
+        cpu: "200m"
+        memory: "128Mi"
+---
+# BestEffort: no requests or limits at all
+apiVersion: v1
+kind: Pod
+metadata:
+  name: besteffort-pod
+  labels:
+    lab: "03"
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    # No resources block at all

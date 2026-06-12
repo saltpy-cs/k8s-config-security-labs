@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: resource-pod
+  labels:
+    lab: "03"
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    resources:
+      requests:
+        cpu: "100m"     # 0.1 CPU core guaranteed
+        memory: "64Mi"  # 64 MiB guaranteed
+      limits:
+        cpu: "200m"     # capped at 0.2 CPU (throttled if exceeded)
+        memory: "128Mi" # killed if exceeded (OOMKilled)

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: readonly-pod
+spec:
+  containers:
+  - name: app
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    securityContext:
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - name: writable-tmp
+      mountPath: /writable   # explicit writable volume for temp files
+  volumes:
+  - name: writable-tmp
+    emptyDir: {}
+  restartPolicy: Never

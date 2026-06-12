@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: root-rejected-pod
+spec:
+  securityContext:
+    runAsNonRoot: true   # rejects if container runs as UID 0
+  containers:
+  - name: app
+    image: ubuntu:latest  # ubuntu default user is root — this pod will fail
+    command: ["sleep", "infinity"]
+  restartPolicy: Never

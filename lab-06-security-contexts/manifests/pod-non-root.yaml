@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: non-root-pod
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+  - name: app
+    image: nginx:alpine    # nginx:alpine runs as nginx user (non-root) by default
+    securityContext:
+      runAsUser: 101       # nginx user UID in the alpine image
+  restartPolicy: Never

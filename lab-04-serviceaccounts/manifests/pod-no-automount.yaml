@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-no-automount
+spec:
+  automountServiceAccountToken: false   # no token mounted in this pod
+  containers:
+  - name: app
+    image: nginx:alpine
+  restartPolicy: Never

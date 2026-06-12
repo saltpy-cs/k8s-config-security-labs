@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mixed-pod
+spec:
+  securityContext:
+    runAsUser: 1000    # default for all containers
+  containers:
+  - name: main
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    # inherits runAsUser: 1000 from pod-level
+  - name: sidecar
+    image: nicolaka/netshoot:latest
+    command: ["sleep", "infinity"]
+    securityContext:
+      runAsUser: 2000  # overrides pod-level for this container only
+  restartPolicy: Never
