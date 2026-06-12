@@ -1,0 +1,180 @@
+# ── Namespaces ────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-cfg
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-sec
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-rbac
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-limits
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-quota
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-debug
+---
+# ── Q3: Pod in OOMKilled loop ──────────────────────────────────────────────────
+# memory-hog requests 90M from stress but limit is 16Mi → OOMKilled
+# Student must delete and recreate with limit >= 128Mi
+apiVersion: v1
+kind: Pod
+metadata:
+  name: memory-hog
+  namespace: ckad-sec
+spec:
+  containers:
+  - name: app
+    image: polinux/stress
+    command: ["stress"]
+    args: ["--vm", "1", "--vm-bytes", "90M", "--vm-hang", "60"]
+    resources:
+      requests:
+        memory: "50Mi"
+      limits:
+        memory: "16Mi"   # 90M allocation > 16Mi limit → OOMKilled
+  restartPolicy: Always
+---
+# ── Q5: Pod failing due to SecurityContext runAsNonRoot with root image ────────
+# busybox runs as UID 0 by default; runAsNonRoot:true causes CreateContainerConfigError
+# Fix: add runAsUser: 1000 to securityContext
+apiVersion: v1
+kind: Pod
+metadata:
+  name: secure-fail
+  namespace: ckad-sec
+spec:
+  securityContext:
+    runAsNonRoot: true   # Bug: busybox runs as root (UID 0) → CreateContainerConfigError
+  containers:
+  - name: app
+    image: busybox
+    command: ["sleep", "infinity"]
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "32Mi"
+      limits:
+        cpu: "100m"
+        memory: "64Mi"
+---
+# ── Q4: namespace setup (no pre-existing RBAC — student creates everything) ───
+# (ckad-rbac namespace already created above)
+# ── Q8: broken RoleBinding ───────────────────────────────────────────────────
+# SA: api-sa
+# Role: configmap-reader (allows list configmaps)
+# RoleBinding: broken-binding → subject references "api-service-account" (wrong name)
+# Fix: patch subject name to "api-sa"
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api-sa
+  namespace: ckad-rbac
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: configmap-reader
+  namespace: ckad-rbac
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: broken-binding
+  namespace: ckad-rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: configmap-reader
+subjects:
+- kind: ServiceAccount
+  name: api-service-account   # Bug: wrong name — SA is actually "api-sa"
+  namespace: ckad-rbac
+---
+# ── Q9: ResourceQuota ─────────────────────────────────────────────────────────
+# Total CPU requests capped at 500m, total memory requests at 256Mi
+# Student creates Deployment with 2 replicas (200m each = 400m < 500m → OK)
+# Then scales to 3 (600m > 500m → 1 pod Pending)
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute-quota
+  namespace: ckad-quota
+spec:
+  hard:
+    requests.cpu: "500m"
+    requests.memory: "256Mi"
+    limits.cpu: "2"
+    limits.memory: "512Mi"
+---
+# ── Q10: Broken deployment (three bugs) ───────────────────────────────────────
+# Bug 1: memory limit 8Mi → OOMKilled (nginx:alpine needs ~10-15Mi)
+# Bug 2: readiness probe checks /health → nginx returns 404 → pod never Ready
+# Bug 3: env references ConfigMap key "database_host" but ConfigMap key is "db_host"
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: ckad-debug
+data:
+  db_host: "postgres.ckad-debug.svc.cluster.local"
+  db_port: "5432"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: broken-app
+  namespace: ckad-debug
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: broken-app
+  template:
+    metadata:
+      labels:
+        app: broken-app
+    spec:
+      containers:
+      - name: app
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        env:
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: database_host   # Bug 3: wrong key — ConfigMap has "db_host"
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "8Mi"
+          limits:
+            cpu: "100m"
+            memory: "8Mi"         # Bug 1: too low → OOMKilled
+        readinessProbe:
+          httpGet:
+            path: /health         # Bug 2: nginx doesn't serve /health → 404 → not Ready
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
